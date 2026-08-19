@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ConvertKit — File Converter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg1: #0b1120;
+    --bg2: #121a2e;
+    --surface: #182238;
+    --border: #26314a;
+    --text: #eaf0ff;
+    --text-dim: #8a99bb;
+    --accent: #4fd1ff;
+    --accent2: #a044ff;
+    --success: #3ddc97;
+    --danger: #ff5c7a;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  header h1 {
+    font-size: 30px;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  header p {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
+  .credit {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .tab.active {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #0b1120;
+    border-color: transparent;
+  }
+
+  .tab:hover:not(.active) {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    display: none;
+  }
+
+  .panel.active { display: block; }
+
+  .panel h2 {
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+
+  .panel .desc {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    margin-bottom: 18px;
+  }
+
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--accent);
+    background: rgba(79, 209, 255, 0.05);
+  }
+
+  .dropzone p { color: var(--text-dim); font-size: 14px; }
+  .dropzone .icon { font-size: 32px; margin-bottom: 8px; }
+
+  input[type="file"] { display: none; }
+
+  .row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  select, input[type="range"], input[type="number"] {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  label.field-label {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: 'Consolas', monospace;
+    font-size: 13px;
+    resize: vertical;
+  }
+
+  button.action {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #0b1120;
+    border: none;
+    padding: 12px 26px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+
+  button.action:hover { transform: translateY(-1px); }
+  button.action:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  button.secondary:hover { border-color: var(--accent); color: var(--text); }
+
+  .previewGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+  }
+
+  .previewCard {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .previewCard img {
+    width: 100%;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+
+  .previewCard .name {
+    font-size: 11px;
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-bottom: 6px;
+  }
+
+  .previewCard .dl {
+    display: block;
+    background: var(--success);
+    color: #0b1120;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 0;
+    border-radius: 6px;
+    text-decoration: none;
+  }
+
+  .status {
+    font-size: 13px;
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    display: none;
+  }
+
+  .status.show { display: block; }
+  .status.ok { background: rgba(61, 220, 151, 0.12); color: var(--success); }
+  .status.err { background: rgba(255, 92, 122, 0.12); color: var(--danger); }
+
+  .btnRow {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+
+  .caseGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .caseGrid button {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .caseGrid button:hover { border-color: var(--accent); }
+
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-top: 30px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>ConvertKit</h1>
+    <p>Image, CSV/JSON, and text conversion — all in your browser, nothing uploaded anywhere.</p>
+    <div class="credit">by kellz</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="image">🖼️ Images</button>
+    <button class="tab" data-tab="scan">📷 Scan to PDF</button>
+    <button class="tab" data-tab="csv">📊 CSV ⇄ JSON</button>
+    <button class="tab" data-tab="text">🔤 Text Case</button>
+  </div>
+
+  <!-- IMAGE CONVERTER -->
+  <div class="panel active" id="panel-image">
+    <h2>Image Format Converter</h2>
+    <div class="desc">Convert PNG, JPG, or WEBP images. Multiple files supported.</div>
+
+    <div class="dropzone" id="imgDrop">
+      <div class="icon">📁</div>
+      <p>Click to choose images, or drag & drop them here</p>
+      <input type="file" id="imgInput" accept="image/*" multiple />
+    </div>
+
+    <div class="row">
+      <div>
+        <label class="field-label">Convert to</label><br />
+        <select id="imgFormat">
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg">JPG</option>
+          <option value="image/webp">WEBP</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Quality (JPG/WEBP)</label><br />
+        <input type="range" id="imgQuality" min="10" max="100" value="90" />
+        <span id="qualityVal">90%</span>
+      </div>
+    </div>
+
+    <button class="action" id="imgConvertBtn" disabled>Convert Images</button>
+    <div class="previewGrid" id="imgResults"></div>
+    <div class="status" id="imgStatus"></div>
+  </div>
+
+  <!-- SCAN TO PDF -->
+  <div class="panel" id="panel-scan">
+    <h2>Scan to PDF</h2>
+    <div class="desc">Turn one or more photos (scans, screenshots, receipts, docs) into a single PDF. Drag to reorder pages before converting.</div>
+
+    <div class="btnRow" style="margin-bottom: 14px;">
+      <button class="action" id="openCameraBtn">📷 Scan with Camera</button>
+      <button class="secondary" id="uploadInsteadBtn">📁 Upload Photos Instead</button>
+    </div>
+
+    <div id="cameraBox" class="hidden" style="margin-bottom: 18px;">
+      <div style="position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #000;">
+        <video id="cameraVideo" autoplay playsinline style="width: 100%; max-height: 420px; display: block; object-fit: contain;"></video>
+        <div style="position: absolute; inset: 0; pointer-events: none; border: 2px dashed rgba(255,255,255,0.35); margin: 20px;"></div>
+      </div>
+      <div class="btnRow" style="justify-content: center; margin-top: 12px;">
+        <button class="action" id="captureBtn">📸 Capture Page</button>
+        <button class="secondary" id="switchCameraBtn">🔄 Flip Camera</button>
+        <button class="secondary" id="closeCameraBtn">✕ Close Camera</button>
+      </div>
+      <div class="status" id="cameraStatus"></div>
+    </div>
+
+    <div class="dropzone hidden" id="scanDrop">
+      <div class="icon">📁</div>
+      <p>Click to choose photos, or drag & drop them here</p>
+      <input type="file" id="scanInput" accept="image/*" multiple />
+    </div>
+
+    <div class="previewGrid" id="scanPreview"></div>
+
+    <div class="row">
+      <div>
+        <label class="field-label">Page size</label><br />
+        <select id="scanPageSize">
+          <option value="a4">A4</option>
+          <option value="letter">Letter</option>
+          <option value="fit">Fit to image</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Orientation</label><br />
+        <select id="scanOrientation">
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btnRow">
+      <button class="action" id="scanConvertBtn" disabled>Convert to PDF</button>
+      <button class="secondary" id="scanClearBtn">Clear All</button>
+    </div>
+    <div class="status" id="scanStatus"></div>
+  </div>
+
+  <!-- CSV/JSON CONVERTER -->
+  <div class="panel" id="panel-csv">
+    <h2>CSV ⇄ JSON Converter</h2>
+    <div class="desc">Paste CSV or JSON below, or upload a file, then convert either direction.</div>
+
+    <div class="dropzone" id="csvDrop">
+      <div class="icon">📄</div>
+      <p>Click to upload a .csv or .json file (optional — you can also paste below)</p>
+      <input type="file" id="csvInput" accept=".csv,.json,text/csv,application/json" />
+    </div>
+
+    <label class="field-label">Input</label>
+    <textarea id="csvInputText" placeholder="Paste CSV or JSON here..."></textarea>
+
+    <div class="btnRow">
+      <button class="action" id="csvToJsonBtn">CSV → JSON</button>
+      <button class="action" id="jsonToCsvBtn">JSON → CSV</button>
+      <button class="secondary" id="csvClearBtn">Clear</button>
+    </div>
+
+    <label class="field-label" style="margin-top:16px; display:block;">Output</label>
+    <textarea id="csvOutputText" readonly placeholder="Result will appear here..."></textarea>
+
+    <div class="btnRow">
+      <button class="secondary" id="csvCopyBtn">📋 Copy Result</button>
+      <button class="secondary" id="csvDownloadBtn">⬇️ Download Result</button>
+    </div>
+    <div class="status" id="csvStatus"></div>
+  </div>
+
+  <!-- TEXT CASE TOOLS -->
+  <div class="panel" id="panel-text">
+    <h2>Text Case Converter</h2>
+    <div class="desc">Paste your text, then pick a transformation.</div>
+
+    <textarea id="textInput" placeholder="Type or paste your text here..."></textarea>
+
+    <div class="caseGrid">
+      <button data-case="upper">UPPERCASE</button>
+      <button data-case="lower">lowercase</button>
+      <button data-case="title">Title Case</button>
+      <button data-case="sentence">Sentence case</button>
+      <button data-case="camel">camelCase</button>
+      <button data-case="snake">snake_case</button>
+      <button data-case="kebab">kebab-case</button>
+      <button data-case="reverse">esreveR</button>
+    </div>
+
+    <label class="field-label" style="margin-top:16px; display:block;">Result</label>
+    <textarea id="textOutput" readonly></textarea>
+
+    <div class="btnRow">
+      <button class="secondary" id="textCopyBtn">📋 Copy Result</button>
+      <button class="secondary" id="textClearBtn">Clear</button>
+    </div>
+    <div class="status" id="textStatus"></div>
+  </div>
+
+  <footer>Everything runs locally in your browser — no files are ever uploaded to a server.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+      if (tab.dataset.tab !== 'scan' && typeof stopCamera === 'function') {
+        stopCamera();
+        const box = document.getElementById('cameraBox');
+        if (box) box.classList.add('hidden');
+      }
+    });
+  });
+
+  function showStatus(el, message, type) {
+    el.textContent = message;
+    el.className = 'status show ' + type;
+    setTimeout(() => el.classList.remove('show'), 4000);
+  }
+
+  // ---------- IMAGE CONVERTER ----------
+  const imgDrop = document.getElementById('imgDrop');
+  const imgInput = document.getElementById('imgInput');
+  const imgFormat = document.getElementById('imgFormat');
+  const imgQuality = document.getElementById('imgQuality');
+  const qualityVal = document.getElementById('qualityVal');
+  const imgConvertBtn = document.getElementById('imgConvertBtn');
+  const imgResults = document.getElementById('imgResults');
+  const imgStatus = document.getElementById('imgStatus');
+
+  let selectedImages = [];
+
+  imgQuality.addEventListener('input', () => {
+    qualityVal.textContent = imgQuality.value + '%';
+  });
+
+  imgDrop.addEventListener('click', () => imgInput.click());
+  imgDrop.addEventListener('dragover', (e) => { e.preventDefault(); imgDrop.classList.add('drag'); });
+  imgDrop.addEventListener('dragleave', () => imgDrop.classList.remove('drag'));
+  imgDrop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    imgDrop.classList.remove('drag');
+    handleImageFiles(e.dataTransfer.files);
+  });
+
+  imgInput.addEventListener('change', () => handleImageFiles(imgInput.files));
+
+  function handleImageFiles(fileList) {
+    selectedImages = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+    imgConvertBtn.disabled = selectedImages.length === 0;
+    imgDrop.querySelector('p').textContent = selectedImages.length
+      ? `${selectedImages.length} image(s) selected — ready to convert`
+      : 'Click to choose images, or drag & drop them here';
+  }
+
+  imgConvertBtn.addEventListener('click', async () => {
+    imgResults.innerHTML = '';
+    imgConvertBtn.disabled = true;
+    imgConvertBtn.textContent = 'Converting...';
+
+    for (const file of selectedImages) {
+      try {
+        const dataUrl = await convertImage(file, imgFormat.value, imgQuality.value / 100);
+        const ext = imgFormat.value.split('/')[1].replace('jpeg', 'jpg');
+        const baseName = file.name.replace(/\.[^/.]+$/, '');
+        const card = document.createElement('div');
+        card.className = 'previewCard';
+        card.innerHTML = `
+          <img src="${dataUrl}" alt="${baseName}" />
+          <div class="name">${baseName}.${ext}</div>
+          <a class="dl" href="${dataUrl}" download="${baseName}.${ext}">Download</a>
+        `;
+        imgResults.appendChild(card);
+      } catch (err) {
+        showStatus(imgStatus, `Failed to convert ${file.name}`, 'err');
+      }
+    }
+
+    imgConvertBtn.disabled = false;
+    imgConvertBtn.textContent = 'Convert Images';
+    showStatus(imgStatus, `Converted ${selectedImages.length} image(s) successfully.`, 'ok');
+  });
+
+  function convertImage(file, mimeType, quality) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          if (mimeType === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(img, 0, 0);
+          const dataUrl = canvas.toDataURL(mimeType, quality);
+          resolve(dataUrl);
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ---------- SCAN TO PDF ----------
+  const scanDrop = document.getElementById('scanDrop');
+  const scanInput = document.getElementById('scanInput');
+  const scanPreview = document.getElementById('scanPreview');
+  const scanConvertBtn = document.getElementById('scanConvertBtn');
+  const scanClearBtn = document.getElementById('scanClearBtn');
+  const scanStatus = document.getElementById('scanStatus');
+  const scanPageSize = document.getElementById('scanPageSize');
+  const scanOrientation = document.getElementById('scanOrientation');
+
+  let scanPages = []; // { file, dataUrl }
+
+  // ---------- Live camera capture ----------
+  const openCameraBtn = document.getElementById('openCameraBtn');
+  const uploadInsteadBtn = document.getElementById('uploadInsteadBtn');
+  const cameraBox = document.getElementById('cameraBox');
+  const cameraVideo = document.getElementById('cameraVideo');
+  const captureBtn = document.getElementById('captureBtn');
+  const switchCameraBtn = document.getElementById('switchCameraBtn');
+  const closeCameraBtn = document.getElementById('closeCameraBtn');
+  const cameraStatus = document.getElementById('cameraStatus');
+
+  let cameraStream = null;
+  let facingMode = 'environment'; // back camera by default
+
+  async function startCamera() {
+    stopCamera();
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facingMode } },
+        audio: false
+      });
+      cameraVideo.srcObject = cameraStream;
+      cameraBox.classList.remove('hidden');
+      scanDrop.classList.add('hidden');
+    } catch (err) {
+      showStatus(scanStatus, 'Could not access camera. Check browser permissions, or upload photos instead.', 'err');
+      cameraBox.classList.add('hidden');
+      scanDrop.classList.remove('hidden');
+    }
+  }
+
+  function stopCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+    }
+  }
+
+  openCameraBtn.addEventListener('click', startCamera);
+
+  uploadInsteadBtn.addEventListener('click', () => {
+    stopCamera();
+    cameraBox.classList.add('hidden');
+    scanDrop.classList.remove('hidden');
+  });
+
+  closeCameraBtn.addEventListener('click', () => {
+    stopCamera();
+    cameraBox.classList.add('hidden');
+  });
+
+  switchCameraBtn.addEventListener('click', () => {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    startCamera();
+  });
+
+  captureBtn.addEventListener('click', () => {
+    if (!cameraVideo.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = cameraVideo.videoWidth;
+    canvas.height = cameraVideo.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+    scanPages.push({ file: null, dataUrl });
+    renderScanPreview();
+    showStatus(cameraStatus, `Page ${scanPages.length} captured.`, 'ok');
+  });
+
+  scanDrop.addEventListener('click', () => scanInput.click());
+  scanDrop.addEventListener('dragover', (e) => { e.preventDefault(); scanDrop.classList.add('drag'); });
+  scanDrop.addEventListener('dragleave', () => scanDrop.classList.remove('drag'));
+  scanDrop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    scanDrop.classList.remove('drag');
+    addScanFiles(e.dataTransfer.files);
+  });
+  scanInput.addEventListener('change', () => addScanFiles(scanInput.files));
+
+  function addScanFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+    let loaded = 0;
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        scanPages.push({ file, dataUrl: e.target.result });
+        loaded++;
+        if (loaded === files.length) renderScanPreview();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderScanPreview() {
+    scanPreview.innerHTML = '';
+    scanPages.forEach((page, index) => {
+      const card = document.createElement('div');
+      card.className = 'previewCard';
+      card.draggable = true;
+      card.dataset.index = index;
+      card.innerHTML = `
+        <img src="${page.dataUrl}" alt="page ${index + 1}" />
+        <div class="name">Page ${index + 1}</div>
+        <button class="dl" style="background:var(--danger); border:none; cursor:pointer; width:100%;" data-remove="${index}">Remove</button>
+      `;
+      scanPreview.appendChild(card);
+    });
+
+    scanPreview.querySelectorAll('[data-remove]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        scanPages.splice(Number(btn.dataset.remove), 1);
+        renderScanPreview();
+      });
+    });
+
+    enableDragReorder();
+    scanConvertBtn.disabled = scanPages.length === 0;
+  }
+
+  function enableDragReorder() {
+    let dragSrcIndex = null;
+    scanPreview.querySelectorAll('.previewCard').forEach(card => {
+      card.addEventListener('dragstart', () => { dragSrcIndex = Number(card.dataset.index); });
+      card.addEventListener('dragover', (e) => e.preventDefault());
+      card.addEventListener('drop', () => {
+        const targetIndex = Number(card.dataset.index);
+        if (dragSrcIndex === null || dragSrcIndex === targetIndex) return;
+        const moved = scanPages.splice(dragSrcIndex, 1)[0];
+        scanPages.splice(targetIndex, 0, moved);
+        renderScanPreview();
+      });
+    });
+  }
+
+  scanClearBtn.addEventListener('click', () => {
+    scanPages = [];
+    renderScanPreview();
+  });
+
+  scanConvertBtn.addEventListener('click', async () => {
+    if (scanPages.length === 0) return;
+    scanConvertBtn.disabled = true;
+    scanConvertBtn.textContent = 'Building PDF...';
+
+    try {
+      const { jsPDF } = window.jspdf;
+      const orientation = scanOrientation.value === 'landscape' ? 'l' : 'p';
+      const sizeChoice = scanPageSize.value;
+
+      let doc = null;
+
+      for (let i = 0; i < scanPages.length; i++) {
+        const page = scanPages[i];
+        const dims = await getImageDimensions(page.dataUrl);
+
+        if (sizeChoice === 'fit') {
+          if (i === 0) {
+            doc = new jsPDF({
+              orientation: dims.width > dims.height ? 'l' : 'p',
+              unit: 'px',
+              format: [dims.width, dims.height]
+            });
+          } else {
+            doc.addPage([dims.width, dims.height], dims.width > dims.height ? 'l' : 'p');
+          }
+          doc.addImage(page.dataUrl, 'JPEG', 0, 0, dims.width, dims.height);
+        } else {
+          const format = sizeChoice === 'a4' ? 'a4' : 'letter';
+          if (i === 0) {
+            doc = new jsPDF({ orientation, unit: 'mm', format });
+          } else {
+            doc.addPage(format, orientation);
+          }
+          const pageWidth = doc.internal.pageSize.getWidth();
+          const pageHeight = doc.internal.pageSize.getHeight();
+          const ratio = Math.min(pageWidth / dims.width, pageHeight / dims.height);
+          const imgW = dims.width * ratio;
+          const imgH = dims.height * ratio;
+          const x = (pageWidth - imgW) / 2;
+          const y = (pageHeight - imgH) / 2;
+          doc.addImage(page.dataUrl, 'JPEG', x, y, imgW, imgH);
+        }
+      }
+
+      doc.save('scanned-document.pdf');
+      showStatus(scanStatus, `Created a ${scanPages.length}-page PDF.`, 'ok');
+    } catch (err) {
+      showStatus(scanStatus, 'Something went wrong building the PDF.', 'err');
+    }
+
+    scanConvertBtn.disabled = false;
+    scanConvertBtn.textContent = 'Convert to PDF';
+  });
+
+  function getImageDimensions(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({ width: img.width, height: img.height });
+      img.src = dataUrl;
+    });
+  }
+
+  // ---------- CSV <-> JSON ----------
+  const csvDrop = document.getElementById('csvDrop');
+  const csvInput = document.getElementById('csvInput');
+  const csvInputText = document.getElementById('csvInputText');
+  const csvOutputText = document.getElementById('csvOutputText');
+  const csvStatus = document.getElementById('csvStatus');
+
+  csvDrop.addEventListener('click', () => csvInput.click());
+  csvInput.addEventListener('change', () => {
+    const file = csvInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => { csvInputText.value = e.target.result; };
+    reader.readAsText(file);
+  });
+
+  function parseCSV(text) {
+    const lines = text.trim().split(/\r?\n/);
+    const headers = splitCSVLine(lines[0]);
+    return lines.slice(1).filter(l => l.trim().length > 0).map(line => {
+      const values = splitCSVLine(line);
+      const obj = {};
+      headers.forEach((h, i) => { obj[h] = values[i] !== undefined ? values[i] : ''; });
+      return obj;
+    });
+  }
+
+  function splitCSVLine(line) {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  }
+
+  function jsonToCSV(jsonArray) {
+    if (!Array.isArray(jsonArray) || jsonArray.length === 0) return '';
+    const headers = Object.keys(jsonArray[0]);
+    const rows = jsonArray.map(obj =>
+      headers.map(h => {
+        const val = obj[h] !== undefined ? String(obj[h]) : '';
+        return val.includes(',') ? `"${val}"` : val;
+      }).join(',')
+    );
+    return [headers.join(','), ...rows].join('\n');
+  }
+
+  document.getElementById('csvToJsonBtn').addEventListener('click', () => {
+    try {
+      const parsed = parseCSV(csvInputText.value);
+      csvOutputText.value = JSON.stringify(parsed, null, 2);
+      showStatus(csvStatus, 'Converted CSV to JSON.', 'ok');
+    } catch (err) {
+      showStatus(csvStatus, 'Could not parse CSV. Check formatting.', 'err');
+    }
+  });
+
+  document.getElementById('jsonToCsvBtn').addEventListener('click', () => {
+    try {
+      const parsed = JSON.parse(csvInputText.value);
+      const csv = jsonToCSV(parsed);
+      csvOutputText.value = csv;
+      showStatus(csvStatus, 'Converted JSON to CSV.', 'ok');
+    } catch (err) {
+      showStatus(csvStatus, 'Could not parse JSON. Check formatting.', 'err');
+    }
+  });
+
+  document.getElementById('csvClearBtn').addEventListener('click', () => {
+    csvInputText.value = '';
+    csvOutputText.value = '';
+  });
+
+  document.getElementById('csvCopyBtn').addEventListener('click', () => {
+    if (!csvOutputText.value) return;
+    navigator.clipboard.writeText(csvOutputText.value);
+    showStatus(csvStatus, 'Copied to clipboard.', 'ok');
+  });
+
+  document.getElementById('csvDownloadBtn').addEventListener('click', () => {
+    if (!csvOutputText.value) return;
+    const isJson = csvOutputText.value.trim().startsWith('[') || csvOutputText.value.trim().startsWith('{');
+    const blob = new Blob([csvOutputText.value], { type: isJson ? 'application/json' : 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = isJson ? 'converted.json' : 'converted.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ---------- TEXT CASE ----------
+  const textInput = document.getElementById('textInput');
+  const textOutput = document.getElementById('textOutput');
+  const textStatus = document.getElementById('textStatus');
+
+  document.querySelectorAll('.caseGrid button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const text = textInput.value;
+      if (!text) { showStatus(textStatus, 'Type something first.', 'err'); return; }
+      textOutput.value = applyCase(text, btn.dataset.case);
+    });
+  });
+
+  function applyCase(text, type) {
+    switch (type) {
+      case 'upper': return text.toUpperCase();
+      case 'lower': return text.toLowerCase();
+      case 'title':
+        return text.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      case 'sentence':
+        return text.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, c => c.toUpperCase());
+      case 'camel':
+        return text.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (m, chr) => chr.toUpperCase());
+      case 'snake':
+        return text.trim().toLowerCase().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      case 'kebab':
+        return text.trim().toLowerCase().replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      case 'reverse':
+        return text.split('').reverse().join('');
+      default: return text;
+    }
+  }
+
+  document.getElementById('textCopyBtn').addEventListener('click', () => {
+    if (!textOutput.value) return;
+    navigator.clipboard.writeText(textOutput.value);
+    showStatus(textStatus, 'Copied to clipboard.', 'ok');
+  });
+
+  document.getElementById('textClearBtn').addEventListener('click', () => {
+    textInput.value = '';
+    textOutput.value = '';
+  });
+</script>
+
+</body>
+</html>
